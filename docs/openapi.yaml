@@ -1,0 +1,791 @@
+openapi: 3.1.0
+info:
+  title: Digital Wallet & Ledger System
+  version: 0.6.0
+  description: >-
+    Authenticated payments, exact replay, reconciliation, configurable fraud review and bounded statement Q&A. Amounts and IDs are
+    BIGINT decimal strings. All 14 mandatory endpoints are implemented, including provisioner-only user
+    creation, multiple wallets, offset statements and administrator-authorized full reversals.
+    Top-ups confirm settled cash-in; withdrawals record clearing movement without a bank adapter.
+    LLM execution uses an explicitly named offline deterministic mock;
+    no paid or live provider is configured.
+paths:
+  /health:
+    get:
+      operationId: getLiveness
+      summary: Process liveness (does not query PostgreSQL)
+      responses:
+        '200':
+          description: Process is serving HTTP
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Readiness including a real PostgreSQL SELECT 1
+      responses:
+        '200':
+          description: Database is reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status: { type: string, const: ok }
+                  database: { type: string, const: up }
+        '503':
+          description: Database is unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status: { type: string, const: unavailable }
+                  database: { type: string, const: down }
+  /transfers:
+    post:
+      operationId: createTransfer
+      summary: Post a wallet-to-wallet INR transfer
+      description: >-
+        Source wallet owner or administrator. Both endpoints must be user wallets.
+        A completed identical key replays the saved status/body; a changed completed
+        request returns 422. A running request returns retryable 409. Validation and
+        deterministic business errors are cached. All fields reject numeric JSON IDs/money.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/Posted' }
+        '202': { $ref: '#/components/responses/Held' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /transfers/topup:
+    post:
+      operationId: topUpWallet
+      summary: Administrator confirms settled cash-in to a wallet
+      description: >-
+        Uses the active cash_in system account. No external settlement is performed.
+        Requires an administrator and a UUID key. Replay/conflict behavior matches POST /transfers.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WalletOperation' }
+      responses:
+        '201': { $ref: '#/components/responses/Posted' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /transfers/withdraw:
+    post:
+      operationId: withdrawWallet
+      summary: Debit a wallet to cash-out clearing
+      description: >-
+        Wallet owner or administrator. Uses active cash_out system account; no external bank
+        payout is performed. Replay/conflict behavior matches POST /transfers.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WalletOperation' }
+      responses:
+        '201': { $ref: '#/components/responses/Posted' }
+        '202': { $ref: '#/components/responses/Held' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /transfers/{id}:
+    get:
+      operationId: getTransfer
+      summary: Transfer details, ledger entries and ordered status history
+      description: Source/destination wallet owner or administrator. Unrelated callers receive 404.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      responses:
+        '200':
+          description: Authorized transfer details from one database snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransferDetails' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /admin/reconciliation/run:
+    post:
+      operationId: acceptReconciliation
+      summary: Durably accept an administrator-triggered reconciliation
+      description: >-
+        Active administrators only. Requires an empty JSON object and no query parameters.
+        Persists a running report and exact 202 response in one admission transaction;
+        the independent worker executes the checks asynchronously. Running means accepted
+        or executing. Existing pending/executing jobs return 409 without admission. Identical
+        completed keys replay the original response, including 202 after the report completes.
+        GET statusUrl to discover the current persisted result. Worker downtime delays execution
+        without losing durable acceptance; no execution SLA is implied.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, maxProperties: 0 }
+            example: {}
+      responses:
+        '202':
+          description: Accepted durably, or exact original accepted response replayed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reportId, status, statusUrl]
+                properties:
+                  reportId: { $ref: '#/components/schemas/PositiveBigint' }
+                  status: { type: string, const: accepted }
+                  statusUrl: { type: string, example: /admin/reconciliation/runs/123 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /admin/reconciliation/runs/{id}:
+    get:
+      operationId: getReconciliationReport
+      summary: Persisted report and associated issues, administrator only
+      description: >-
+        Completed means checks finished, possibly with discrepancies. Failed means execution
+        could not finish and counts may be null. Monetary values and database counters are
+        decimal strings. reportDate and startedAt describe admission; snapshotAt identifies
+        actual execution visibility. issueCount counts raw violations, not inferred causal incidents.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      responses:
+        '200':
+          description: Persisted report and issues from one SQL snapshot
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconciliationReport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /admin/risk/{transfer_id}/decision:
+    post:
+      operationId: decideHeldTransfer
+      summary: Administrator release or rejection of a held transfer
+      description: >-
+        Requires an active administrator, UUID key and reason. approve aliases release.
+        Reacquires ordered account locks and rereads parent status and funds. A successful
+        release posts exactly once; rejection moves no money. Insufficient funds retains
+        held status with a release_failed audit event and cached 409. Original payment
+        idempotency response is immutable. Racing terminal decisions return 409.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: transfer_id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { type: string, enum: [approve, release, reject] }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200':
+          description: Released/rejected once or exact original decision response replayed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { $ref: '#/components/schemas/PositiveBigint' }
+                  status: { type: string, enum: [posted, rejected] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /admin/risk/queue:
+    get:
+      operationId: getRiskQueue
+      summary: Administrator-only held-transfer review queue
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: after
+          in: query
+          schema: { type: string, pattern: '^(0|[1-9][0-9]{0,18})$', default: '0' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Pending held parents with source balance, evidence and advisory model output
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { $ref: '#/components/schemas/PositiveBigint' }
+                        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+                        sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+                        destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+                        sourceBalancePaise: { type: string }
+                        createdAt: { type: string, format: date-time }
+                        description: { type: [string, 'null'] }
+                        flags:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id: { $ref: '#/components/schemas/PositiveBigint' }
+                              rule: { type: string }
+                              version: { type: integer }
+                              action: { type: string, enum: [hold, reject, flag_and_allow] }
+                              evidence: { type: object, additionalProperties: true }
+                              explanationStatus: { type: string, enum: [pending, completed, failed] }
+                              explanation: { type: [string, 'null'] }
+                              label: { type: [string, 'null'], enum: [likely_ok, review, likely_fraud, null] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /users/{id}/statement/ask:
+    post:
+      operationId: askStatement
+      summary: Interpret one of four questions and return authorized SQL evidence
+      description: >-
+        Path must equal the authenticated caller, even for administrators. Only total sent
+        to one known person, total received, largest transfer and count are supported.
+        Inclusive ISO calendar dates use UTC; at most 366 days and 1000 supporting posted
+        transfers. Invalid/ambiguous model structures return cached 422. Provider failures
+        return 503 without a committed key. SQL always enforces caller ownership. The
+        default provider is a deterministic offline grammar, not a live trained model.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 1000 }
+            example: { question: 'How much did I send to Alice between 2026-02-01 and 2026-02-03?' }
+      responses:
+        '200':
+          description: Exact database-derived answer and supporting authorized transfer IDs, or saved replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [query, from, to, timezone, amountPaise, count, transferIds, provider]
+                properties:
+                  query: { type: string, enum: [total_sent, total_received, largest, count] }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  timezone: { type: string, const: UTC }
+                  amountPaise: { type: [string, 'null'] }
+                  count: { type: string }
+                  transferIds:
+                    type: array
+                    maxItems: 1000
+                    items: { $ref: '#/components/schemas/PositiveBigint' }
+                  provider: { type: string, example: deterministic-mock }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422':
+          description: Invalid/unsupported intent, invalid range, ambiguous/missing counterparty or excessive evidence size
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /users:
+    post:
+      operationId: createUser
+      summary: Authenticated provisioner creates a normal user
+      description: >-
+        Active administrator only. The caller owns the idempotency key before the target
+        identity exists. No anonymous identity, self-assigned role, password login or token
+        issuance endpoint is implied. Initial administrator is bootstrapped out of band.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, displayName]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                displayName: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '201':
+          description: Normal user created or exact original response replayed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email, displayName, role]
+                properties:
+                  id: { $ref: '#/components/schemas/PositiveBigint' }
+                  email: { type: string, format: email }
+                  displayName: { type: string }
+                  role: { type: string, const: user }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /users/{id}/wallets:
+    post:
+      operationId: createWallet
+      summary: Create another zero-opening INR wallet
+      description: Active target owner or administrator. Monetary balance, system identity and accounting side cannot be supplied.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                currency: { type: string, const: INR }
+      responses:
+        '201':
+          description: Wallet created at zero or exact response replayed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, ownerUserId, currency, balancePaise, name]
+                properties:
+                  id: { $ref: '#/components/schemas/PositiveBigint' }
+                  ownerUserId: { $ref: '#/components/schemas/PositiveBigint' }
+                  currency: { type: string, const: INR }
+                  balancePaise: { type: string, const: '0' }
+                  name: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /wallets/{id}/balance:
+    get:
+      operationId: getWalletBalance
+      summary: Owner/admin balance with BIGINT-safe decimal serialization
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      responses:
+        '200':
+          description: Accessible user-wallet balance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [walletId, currency, balancePaise]
+                properties:
+                  walletId: { $ref: '#/components/schemas/PositiveBigint' }
+                  currency: { type: string, const: INR }
+                  balancePaise: { type: string, pattern: '^(0|[1-9][0-9]*)$' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /wallets/{id}/statement:
+    get:
+      operationId: getWalletStatement
+      summary: Owner/admin immutable ledger statement using required LIMIT/OFFSET pagination
+      description: ORDER BY ledger created_at DESC, id DESC. Held/rejected requests have no ledger rows. Inaccessible wallets return 404.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+      responses:
+        '200':
+          description: Ordered page, including an empty entries array for a zero-history wallet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [walletId, currency, limit, offset, entries]
+                properties:
+                  walletId: { $ref: '#/components/schemas/PositiveBigint' }
+                  currency: { type: string, const: INR }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, transferId, direction, amountPaise, createdAt, description, kind]
+                      properties:
+                        id: { $ref: '#/components/schemas/PositiveBigint' }
+                        transferId: { $ref: '#/components/schemas/PositiveBigint' }
+                        direction: { type: string, enum: [debit, credit] }
+                        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+                        createdAt: { type: string, format: date-time }
+                        description: { type: [string, 'null'] }
+                        kind: { type: string, enum: [payment, reversal] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /transfers/{id}/reverse:
+    post:
+      operationId: reverseTransfer
+      summary: Administrator-approved full compensation of every original ledger leg
+      description: >-
+        Active administrator only; an ordinary sender cannot unilaterally debit a recipient.
+        Creates a new posted reversal with a reference to a posted original payment.
+        Original entries remain immutable. Every inverse debit is checked for current
+        funds under ordered locks. Only one effective successful full reversal is allowed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/PositiveBigint' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '201':
+          description: New full reversal posted once, or exact original saved response replayed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, kind, reversalOfTransferId, sourceAccountId, destinationAccountId, amountPaise]
+                properties:
+                  id: { $ref: '#/components/schemas/PositiveBigint' }
+                  status: { type: string, const: posted }
+                  kind: { type: string, const: reversal }
+                  reversalOfTransferId: { $ref: '#/components/schemas/PositiveBigint' }
+                  sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+                  destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+                  amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Mismatch' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: wallet-api-v1 HMAC-SHA256 application token
+      description: >-
+        Trusted offline issuer signs sub/exp/aud. Not a JWT. Active database user and
+        database role determine authorization. No public login/token issuance endpoint.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID scoped to the authenticated caller across every POST operation. Retry uncertainty using the SAME key.
+      schema: { type: string, format: uuid }
+  schemas:
+    HeldReceipt:
+      type: object
+      required: [id, status, sourceAccountId, destinationAccountId, amountPaise]
+      properties:
+        id: { $ref: '#/components/schemas/PositiveBigint' }
+        status: { type: string, const: held }
+        sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+    ReconciliationReport:
+      type: object
+      required: [id, jobLockId, reportDate, status, startedAt, completedAt, snapshotAt, entryCount, accountCount, issueCount, totalDebitPaise, totalCreditPaise, errorCode, checkSummary, issues]
+      properties:
+        id: { $ref: '#/components/schemas/PositiveBigint' }
+        jobLockId: { $ref: '#/components/schemas/PositiveBigint' }
+        reportDate: { type: string, format: date }
+        status: { type: string, enum: [running, completed, failed] }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: [string, 'null'], format: date-time }
+        snapshotAt: { type: [string, 'null'], format: date-time }
+        entryCount: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]*)$' }
+        accountCount: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]*)$' }
+        issueCount: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]*)$' }
+        totalDebitPaise: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]*)$' }
+        totalCreditPaise: { type: [string, 'null'], pattern: '^(0|[1-9][0-9]*)$' }
+        errorCode: { type: [string, 'null'] }
+        checkSummary:
+          type: object
+          description: Per-check raw hit counts, distinct resolvable entity counts, snapshot ID and transfer count.
+          additionalProperties: true
+        issues:
+          type: array
+          items:
+            type: object
+            required: [id, checkType, accountId, transferId, expectedPaise, actualPaise, detail]
+            properties:
+              id: { $ref: '#/components/schemas/PositiveBigint' }
+              checkType:
+                type: string
+                enum: [global_balance, transfer_balance, stored_balance, wallet_overdraft, transfer_lifecycle, orphan_entry, orphan_account]
+              accountId: { type: [string, 'null'] }
+              transferId: { type: [string, 'null'] }
+              expectedPaise: { type: [string, 'null'] }
+              actualPaise: { type: [string, 'null'] }
+              detail: { type: object, additionalProperties: true }
+    PositiveBigint:
+      type: string
+      pattern: '^[1-9][0-9]{0,18}$'
+      description: Positive decimal string at most 9223372036854775807, with no leading zeros.
+      examples: ['50000']
+    TransferRequest:
+      type: object
+      additionalProperties: false
+      required: [sourceAccountId, destinationAccountId, amountPaise]
+      properties:
+        sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+        description: { type: string, maxLength: 500 }
+    WalletOperation:
+      type: object
+      additionalProperties: false
+      required: [accountId, amountPaise]
+      properties:
+        accountId: { $ref: '#/components/schemas/PositiveBigint' }
+        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+        description: { type: string, maxLength: 500 }
+    Receipt:
+      type: object
+      additionalProperties: false
+      required: [id, status, sourceAccountId, destinationAccountId, amountPaise]
+      properties:
+        id: { $ref: '#/components/schemas/PositiveBigint' }
+        status: { type: string, const: posted }
+        sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+    TransferDetails:
+      type: object
+      required: [id, status, kind, currency, sourceAccountId, destinationAccountId, amountPaise, ledgerEntries, statusHistory]
+      properties:
+        id: { $ref: '#/components/schemas/PositiveBigint' }
+        status: { type: string, enum: [pending, held, posted, rejected] }
+        kind: { type: string, enum: [payment, reversal] }
+        currency: { type: string, const: INR }
+        sourceAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        destinationAccountId: { $ref: '#/components/schemas/PositiveBigint' }
+        amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+        description: { type: [string, 'null'] }
+        reversalOfTransferId: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        postedAt: { type: [string, 'null'], format: date-time }
+        ledgerEntries:
+          type: array
+          items:
+            type: object
+            required: [id, accountId, direction, amountPaise]
+            properties:
+              id: { $ref: '#/components/schemas/PositiveBigint' }
+              accountId: { $ref: '#/components/schemas/PositiveBigint' }
+              direction: { type: string, enum: [debit, credit] }
+              amountPaise: { $ref: '#/components/schemas/PositiveBigint' }
+        statusHistory:
+          type: array
+          items:
+            type: object
+            required: [id, sequenceNumber, fromStatus, toStatus, action, actorUserId, actorKind, reason, createdAt]
+            properties:
+              id: { $ref: '#/components/schemas/PositiveBigint' }
+              sequenceNumber: { type: string, pattern: '^(0|[1-9][0-9]*)$' }
+              fromStatus: { type: [string, 'null'] }
+              toStatus: { type: string }
+              action: { type: string }
+              actorUserId: { type: [string, 'null'] }
+              actorKind: { type: string, enum: [user, admin, worker, system] }
+              reason: { type: [string, 'null'] }
+              createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        code: { type: string }
+  responses:
+    Held:
+      description: Rule-based held transfer, no ledger entries or balance changes; original 202 remains immutable on replay after later decisions.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/HeldReceipt' }
+    Posted:
+      description: Posted once, possibly with FLAG_AND_ALLOW evidence, or exact saved posted response replayed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Receipt' }
+    BadRequest:
+      description: Missing/invalid UUID key, invalid fields, self-transfer or malformed JSON.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing, invalid or expired bearer token, or disabled/nonexistent principal.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, const: Bearer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Unauthorized wallet creation/debit, cross-user statement path or nonadministrator registration/reversal/operational access.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Account or authorized transfer not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: >-
+        REQUEST_IN_PROGRESS, REQUEST_BUSY or RECONCILIATION_BUSY means retry identical request/key after one second.
+        INSUFFICIENT_FUNDS, ACCOUNT_CLOSED and BALANCE_OVERFLOW are cached business failures.
+        INVALID_TRANSFER_STATE rejects terminal risk decisions. Failed release retains held status with an audit event.
+        EMAIL_EXISTS rejects duplicate registration. INVALID_REVERSAL and ALREADY_REVERSED reject invalid refunds.
+      headers:
+        Retry-After:
+          description: Present for running/conflicting requests; absent for cached business failures.
+          schema: { type: string, const: '1' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Mismatch:
+      description: IDEMPOTENCY_MISMATCH; completed user/key belongs to a different body or operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Generic unexpected failure; retry uncertainty with the same request and key.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: >-
+        Authentication or required system account unavailable, or COMMIT_OUTCOME_UNKNOWN.
+        For uncertain COMMIT retry identical body/operation with the SAME key.
+      headers:
+        Retry-After:
+          schema: { type: string, const: '1' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

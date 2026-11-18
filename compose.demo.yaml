@@ -1,0 +1,8 @@
+# Explicit overlay: preserves PostgreSQL and points only API/worker at the separate seeded database.
+services:
+  api:
+    environment:
+      DATABASE_URL: postgresql://wallet_ledger_api_login:${API_DATABASE_PASSWORD:?Set API_DATABASE_PASSWORD}@postgres:5432/${DEMO_DATABASE_NAME:?Set DEMO_DATABASE_NAME from demo-seed.json}
+  worker:
+    environment:
+      DATABASE_URL: postgresql://wallet_ledger_worker_login:${WORKER_DATABASE_PASSWORD:?Set WORKER_DATABASE_PASSWORD}@postgres:5432/${DEMO_DATABASE_NAME:?Set DEMO_DATABASE_NAME from demo-seed.json}

@@ -1,0 +1,238 @@
+{
+  "observedAt": "2026-11-18T12:29:29.986Z",
+  "result": {
+    "schema": "m2_unsafe_5939cb9c361c4a93b35913f9443cf598",
+    "pidA": 1796,
+    "pidB": 1800,
+    "readA": "50000",
+    "readB": "50000",
+    "initialTotalPaise": "50000",
+    "finalTotalPaise": "90000",
+    "balances": [
+      {
+        "id": "1",
+        "balance_paise": "10000"
+      },
+      {
+        "id": "2",
+        "balance_paise": "40000"
+      },
+      {
+        "id": "3",
+        "balance_paise": "40000"
+      }
+    ],
+    "transfers": {
+      "count": "2",
+      "amount": "80000"
+    },
+    "observedBlockers": [
+      1796
+    ],
+    "createdPaise": "40000",
+    "trace": [
+      {
+        "submitted": 1,
+        "session": "A",
+        "sql": "SELECT pg_backend_pid() AS pid",
+        "parameters": [],
+        "rows": [
+          {
+            "pid": 1796
+          }
+        ],
+        "completed": 2
+      },
+      {
+        "submitted": 3,
+        "session": "B",
+        "sql": "SELECT pg_backend_pid() AS pid",
+        "parameters": [],
+        "rows": [
+          {
+            "pid": 1800
+          }
+        ],
+        "completed": 4
+      },
+      {
+        "submitted": 5,
+        "session": "A",
+        "sql": "BEGIN ISOLATION LEVEL READ COMMITTED",
+        "parameters": [],
+        "rows": [],
+        "completed": 7
+      },
+      {
+        "submitted": 6,
+        "session": "B",
+        "sql": "BEGIN ISOLATION LEVEL READ COMMITTED",
+        "parameters": [],
+        "rows": [],
+        "completed": 9
+      },
+      {
+        "submitted": 8,
+        "session": "A",
+        "sql": "SELECT balance_paise FROM \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts WHERE id=$1",
+        "parameters": [
+          "1"
+        ],
+        "rows": [
+          {
+            "balance_paise": "50000"
+          }
+        ],
+        "completed": 11
+      },
+      {
+        "submitted": 10,
+        "session": "B",
+        "sql": "SELECT balance_paise FROM \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts WHERE id=$1",
+        "parameters": [
+          "1"
+        ],
+        "rows": [
+          {
+            "balance_paise": "50000"
+          }
+        ],
+        "completed": 12
+      },
+      {
+        "submitted": 13,
+        "session": "A",
+        "sql": "UPDATE \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts SET balance_paise=$2 WHERE id=$1",
+        "parameters": [
+          "1",
+          "10000"
+        ],
+        "rows": [],
+        "completed": 14
+      },
+      {
+        "submitted": 15,
+        "session": "B",
+        "sql": "UPDATE \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts SET balance_paise=$2 WHERE id=$1",
+        "parameters": [
+          "1",
+          "10000"
+        ],
+        "rows": [],
+        "completed": 24
+      },
+      {
+        "submitted": 16,
+        "session": "observer",
+        "sql": "SELECT pg_blocking_pids($1) AS blockers",
+        "parameters": [
+          1800
+        ],
+        "rows": [
+          {
+            "blockers": [
+              1796
+            ]
+          }
+        ],
+        "completed": 17
+      },
+      {
+        "submitted": 18,
+        "session": "A",
+        "sql": "UPDATE \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts SET balance_paise=balance_paise+$2 WHERE id=$1",
+        "parameters": [
+          "2",
+          "40000"
+        ],
+        "rows": [],
+        "completed": 19
+      },
+      {
+        "submitted": 20,
+        "session": "A",
+        "sql": "INSERT INTO \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".transfers(source_account_id,destination_account_id,amount_paise) VALUES($1,$2,$3)",
+        "parameters": [
+          "1",
+          "2",
+          "40000"
+        ],
+        "rows": [],
+        "completed": 21
+      },
+      {
+        "submitted": 22,
+        "session": "A",
+        "sql": "COMMIT",
+        "parameters": [],
+        "rows": [],
+        "completed": 23
+      },
+      {
+        "submitted": 25,
+        "session": "B",
+        "sql": "UPDATE \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts SET balance_paise=balance_paise+$2 WHERE id=$1",
+        "parameters": [
+          "3",
+          "40000"
+        ],
+        "rows": [],
+        "completed": 26
+      },
+      {
+        "submitted": 27,
+        "session": "B",
+        "sql": "INSERT INTO \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".transfers(source_account_id,destination_account_id,amount_paise) VALUES($1,$2,$3)",
+        "parameters": [
+          "1",
+          "3",
+          "40000"
+        ],
+        "rows": [],
+        "completed": 28
+      },
+      {
+        "submitted": 29,
+        "session": "B",
+        "sql": "COMMIT",
+        "parameters": [],
+        "rows": [],
+        "completed": 30
+      },
+      {
+        "submitted": 31,
+        "session": "observer",
+        "sql": "SELECT id,balance_paise FROM \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".accounts ORDER BY id",
+        "parameters": [],
+        "rows": [
+          {
+            "id": "1",
+            "balance_paise": "10000"
+          },
+          {
+            "id": "2",
+            "balance_paise": "40000"
+          },
+          {
+            "id": "3",
+            "balance_paise": "40000"
+          }
+        ],
+        "completed": 32
+      },
+      {
+        "submitted": 33,
+        "session": "observer",
+        "sql": "SELECT count(*) AS count,sum(amount_paise)::text AS amount FROM \"m2_unsafe_5939cb9c361c4a93b35913f9443cf598\".transfers",
+        "parameters": [],
+        "rows": [
+          {
+            "count": "2",
+            "amount": "80000"
+          }
+        ],
+        "completed": 34
+      }
+    ]
+  }
+}

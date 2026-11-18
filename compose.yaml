@@ -1,0 +1,88 @@
+name: digital-wallet-ledger-system
+x-app: &app
+  image: digital-wallet-ledger-system:local
+  build: .
+  init: true
+  environment:
+    NODE_ENV: production
+    PORT: 3000
+    DATABASE_URL: postgresql://wallet_ledger_api_login:${API_DATABASE_PASSWORD:?Set API_DATABASE_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-wallet}
+    DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+    AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:-}
+    LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-2000}
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wallet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-wallet}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  migrate:
+    <<: *app
+    command: ["node", "dist/infrastructure/database/migrate.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-wallet}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-wallet}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  provision:
+    <<: *app
+    command: ["node", "dist/infrastructure/database/provision.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-wallet}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-wallet}
+      API_DATABASE_PASSWORD: ${API_DATABASE_PASSWORD:?Set API_DATABASE_PASSWORD in .env}
+      WORKER_DATABASE_PASSWORD: ${WORKER_DATABASE_PASSWORD:?Set WORKER_DATABASE_PASSWORD in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    <<: *app
+    command: ["node", "dist/server.js"]
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    stop_grace_period: 180s
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://wallet_ledger_worker_login:${WORKER_DATABASE_PASSWORD:?Set WORKER_DATABASE_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-wallet}
+      RECONCILIATION_SCHEDULE_ENABLED: ${RECONCILIATION_SCHEDULE_ENABLED:-true}
+      RECONCILIATION_HOUR_UTC: ${RECONCILIATION_HOUR_UTC:-0}
+      RECONCILIATION_MINUTE_UTC: ${RECONCILIATION_MINUTE_UTC:-5}
+      RECONCILIATION_POLL_MS: ${RECONCILIATION_POLL_MS:-5000}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-2000}
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:

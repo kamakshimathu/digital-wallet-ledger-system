@@ -1,0 +1,140 @@
+{
+  "databaseName": "wallet_m4_test_6feb927fe5c54e5d86385953b6891a53",
+  "transferCount": 10000,
+  "injectedProblems": [
+    {
+      "operation": "modify one debit amount 100 -> 101",
+      "transferId": "1",
+      "associatedAccountId": "1"
+    },
+    {
+      "operation": "delete one credit entry",
+      "transferId": "2",
+      "associatedAccountId": "2"
+    },
+    {
+      "operation": "modify stored balance 0 -> 7",
+      "accountId": "3"
+    }
+  ],
+  "underlyingInjectedProblemCount": 3,
+  "rawViolationCount": 7,
+  "report": {
+    "id": "1",
+    "issues": [
+      {
+        "id": "1",
+        "detail": {
+          "meaning": "expected debit total equals actual credit total"
+        },
+        "accountId": null,
+        "checkType": "global_balance",
+        "transferId": null,
+        "actualPaise": "999900",
+        "expectedPaise": "1000001"
+      },
+      {
+        "id": "2",
+        "detail": {
+          "entryCount": "1",
+          "snapshotAt": "2026-11-18T12:28:47.566Z"
+        },
+        "accountId": null,
+        "checkType": "transfer_balance",
+        "transferId": "2",
+        "actualPaise": "0",
+        "expectedPaise": "100"
+      },
+      {
+        "id": "3",
+        "detail": {
+          "entryCount": "2",
+          "snapshotAt": "2026-11-18T12:28:47.566Z"
+        },
+        "accountId": null,
+        "checkType": "transfer_balance",
+        "transferId": "1",
+        "actualPaise": "100",
+        "expectedPaise": "101"
+      },
+      {
+        "id": "4",
+        "detail": {
+          "kind": "user_wallet",
+          "normalSide": "credit",
+          "openingPaise": "0"
+        },
+        "accountId": "2",
+        "checkType": "stored_balance",
+        "transferId": null,
+        "actualPaise": "1000000",
+        "expectedPaise": "999900"
+      },
+      {
+        "id": "5",
+        "detail": {
+          "kind": "system",
+          "normalSide": "credit",
+          "openingPaise": "0"
+        },
+        "accountId": "1",
+        "checkType": "stored_balance",
+        "transferId": null,
+        "actualPaise": "-1000000",
+        "expectedPaise": "-1000001"
+      },
+      {
+        "id": "6",
+        "detail": {
+          "kind": "user_wallet",
+          "normalSide": "credit",
+          "openingPaise": "0"
+        },
+        "accountId": "3",
+        "checkType": "stored_balance",
+        "transferId": null,
+        "actualPaise": "7",
+        "expectedPaise": "0"
+      },
+      {
+        "id": "7",
+        "detail": {
+          "status": "posted",
+          "violation": "posted_missing_required_entries",
+          "entryCount": "1"
+        },
+        "accountId": null,
+        "checkType": "transfer_lifecycle",
+        "transferId": "2",
+        "actualPaise": null,
+        "expectedPaise": null
+      }
+    ],
+    "status": "completed",
+    "errorCode": null,
+    "jobLockId": "1",
+    "startedAt": "2026-11-18T12:28:47.564939+00:00",
+    "entryCount": "19999",
+    "issueCount": "7",
+    "reportDate": "2026-11-18",
+    "snapshotAt": "2026-11-18T12:28:47.566+00:00",
+    "completedAt": "2026-11-18T12:28:47.621796+00:00",
+    "accountCount": "3",
+    "checkSummary": {
+      "snapshot": "38776:38776:",
+      "checkCounts": {
+        "global": 1,
+        "orphan": 1,
+        "balance": 3,
+        "transfer": 2,
+        "overdraft": 0
+      },
+      "transferCount": "10000",
+      "issueSemantics": "raw invariant violations; causal incidents cannot be inferred from a snapshot",
+      "affectedAccountCount": 3,
+      "affectedTransferCount": 2
+    },
+    "totalDebitPaise": "1000001",
+    "totalCreditPaise": "999900"
+  }
+}

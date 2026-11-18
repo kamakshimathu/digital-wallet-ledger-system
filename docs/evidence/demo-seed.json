@@ -1,0 +1,46 @@
+{
+  "databaseName": "wallet_demo_20261118_89423234",
+  "randomSeed": 20261118,
+  "elapsedMs": 110795,
+  "counts": {
+    "users": "1000",
+    "wallets": "2000",
+    "transfers": "100000",
+    "entries": "200000",
+    "negative_wallets": "0",
+    "debit": "2009800000",
+    "credit": "2009800000"
+  },
+  "protections": "All triggers, FKs and deferred constraints active; no bypass or balance writes",
+  "administratorId": "1",
+  "reconciliation": {
+    "id": "2",
+    "issues": [],
+    "status": "completed",
+    "errorCode": null,
+    "jobLockId": "1",
+    "startedAt": "2026-11-17T15:31:50.772269+00:00",
+    "entryCount": "200000",
+    "issueCount": "0",
+    "reportDate": "2026-11-17",
+    "snapshotAt": "2026-11-17T15:31:50.774+00:00",
+    "completedAt": "2026-11-17T15:31:51.456242+00:00",
+    "accountCount": "2002",
+    "checkSummary": {
+      "snapshot": "34404:34404:",
+      "checkCounts": {
+        "global": 0,
+        "orphan": 0,
+        "balance": 0,
+        "transfer": 0,
+        "overdraft": 0
+      },
+      "transferCount": "100000",
+      "issueSemantics": "raw invariant violations; causal incidents cannot be inferred from a snapshot",
+      "affectedAccountCount": 0,
+      "affectedTransferCount": 0
+    },
+    "totalDebitPaise": "2009800000",
+    "totalCreditPaise": "2009800000"
+  }
+}

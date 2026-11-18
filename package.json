@@ -1,0 +1,63 @@
+{
+  "name": "digital-wallet-ledger-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Digital wallet and double-entry ledger backend — Phase 0 foundation",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
+    "migrate": "tsx src/infrastructure/database/migrate.ts",
+    "migrate:production": "node dist/infrastructure/database/migrate.js",
+    "db:provision": "tsx src/infrastructure/database/provision.ts",
+    "db:provision:production": "node dist/infrastructure/database/provision.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:transfers": "vitest run tests/transfers.integration.test.ts",
+    "test:payments": "vitest run tests/payments.integration.test.ts",
+    "test:reconciliation": "vitest run tests/reconciliation.integration.test.ts tests/reconciliation-scheduler.test.ts",
+    "test:milestone-five":"vitest run tests/milestone-five.integration.test.ts tests/llm.test.ts",
+    "benchmark:fraud":"tsx scripts/benchmark-fraud.ts",
+    "benchmark:reconciliation": "tsx scripts/benchmark-reconciliation.ts",
+    "docs:reconciliation-performance": "node scripts/render-reconciliation-performance.mjs",
+    "verify:reconciliation-worker": "tsx scripts/verify-reconciliation-worker.ts",
+    "auth:token": "tsx scripts/issue-token.ts",
+    "setup:local":"node scripts/setup-local.mjs",
+    "bootstrap:admin":"tsx src/infrastructure/database/bootstrap-admin.ts",
+    "seed:demo":"tsx scripts/seed-demo.ts",
+    "benchmark:offset":"tsx scripts/benchmark-offset.ts",
+    "verify:clean-room":"tsx scripts/verify-clean-room.ts",
+    "verify:demo-seed":"tsx scripts/verify-demo-seed.ts",
+    "demo:verify":"tsx scripts/verify-demo.ts",
+    "test:stampede": "vitest run tests/stampede.integration.test.ts",
+    "test:experiments": "vitest run tests/isolation.integration.test.ts",
+    "docs:concurrency": "node scripts/render-concurrency-evidence.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^6.0.0",
+    "eslint": "^10.15.0",
+    "supertest": "^7.1.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.0"
+  }
+}

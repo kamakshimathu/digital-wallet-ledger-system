@@ -1,0 +1,414 @@
+{
+  "observedAt": "2026-11-18T12:32:11.796134+00:00",
+  "databaseName": "wallet_m4_test_092ae96b2f7e4fbcbffcb5aff41d4994",
+  "access": "read-only transactions; no mutations",
+  "corruptionQueries": {
+    "originalTransfersAndRemainingEntries": {
+      "sql": "SELECT json_agg(x ORDER BY x.id,x.entry_id) FROM (SELECT t.id::text,t.source_account_id::text,t.destination_account_id::text,t.amount_paise::text,t.status,e.id::text AS entry_id,e.account_id::text,e.direction,e.amount_paise::text AS entry_paise FROM transfers t LEFT JOIN ledger_entries e ON e.transfer_id=t.id WHERE t.id IN (1,2)) x",
+      "result": [
+        {
+          "id": "1",
+          "source_account_id": "1",
+          "destination_account_id": "2",
+          "amount_paise": "100",
+          "status": "posted",
+          "entry_id": "1",
+          "account_id": "1",
+          "direction": "debit",
+          "entry_paise": "101"
+        },
+        {
+          "id": "1",
+          "source_account_id": "1",
+          "destination_account_id": "2",
+          "amount_paise": "100",
+          "status": "posted",
+          "entry_id": "10001",
+          "account_id": "2",
+          "direction": "credit",
+          "entry_paise": "100"
+        },
+        {
+          "id": "2",
+          "source_account_id": "1",
+          "destination_account_id": "2",
+          "amount_paise": "100",
+          "status": "posted",
+          "entry_id": "2",
+          "account_id": "1",
+          "direction": "debit",
+          "entry_paise": "100"
+        }
+      ]
+    },
+    "accountReconstruction": {
+      "sql": "SELECT json_agg(x ORDER BY x.id) FROM (SELECT a.id::text,a.kind,a.normal_side,a.balance_paise::text,coalesce(sum(CASE WHEN e.direction=a.normal_side THEN e.amount_paise::numeric ELSE -e.amount_paise::numeric END),0)::text AS reconstructed,(a.balance_paise-coalesce(sum(CASE WHEN e.direction=a.normal_side THEN e.amount_paise::numeric ELSE -e.amount_paise::numeric END),0))::text AS stored_minus_reconstructed,count(e.id)::text AS entry_count FROM accounts a LEFT JOIN ledger_entries e ON e.account_id=a.id GROUP BY a.id) x",
+      "result": [
+        {
+          "id": "1",
+          "kind": "system",
+          "normal_side": "credit",
+          "balance_paise": "-1000000",
+          "reconstructed": "-1000001",
+          "stored_minus_reconstructed": "1",
+          "entry_count": "10000"
+        },
+        {
+          "id": "2",
+          "kind": "user_wallet",
+          "normal_side": "credit",
+          "balance_paise": "1000000",
+          "reconstructed": "999900",
+          "stored_minus_reconstructed": "100",
+          "entry_count": "9999"
+        },
+        {
+          "id": "3",
+          "kind": "user_wallet",
+          "normal_side": "credit",
+          "balance_paise": "7",
+          "reconstructed": "0",
+          "stored_minus_reconstructed": "7",
+          "entry_count": "0"
+        }
+      ]
+    },
+    "imbalancedTransfers": {
+      "sql": "SELECT json_agg(x ORDER BY x.transfer_id) FROM (SELECT transfer_id::text,count(*)::text AS entry_count,coalesce(sum(amount_paise) FILTER (WHERE direction='debit'),0)::text AS debit,coalesce(sum(amount_paise) FILTER (WHERE direction='credit'),0)::text AS credit FROM ledger_entries GROUP BY transfer_id HAVING count(*)<2 OR coalesce(sum(amount_paise) FILTER (WHERE direction='debit'),0)<>coalesce(sum(amount_paise) FILTER (WHERE direction='credit'),0)) x",
+      "result": [
+        {
+          "transfer_id": "1",
+          "entry_count": "2",
+          "debit": "101",
+          "credit": "100"
+        },
+        {
+          "transfer_id": "2",
+          "entry_count": "1",
+          "debit": "100",
+          "credit": "0"
+        }
+      ]
+    },
+    "report": {
+      "sql": "SELECT row_to_json(x) FROM (SELECT id::text,issue_count::text,total_debit_paise::text,total_credit_paise::text,check_summary FROM reconciliation_reports WHERE id=1) x",
+      "result": {
+        "id": "1",
+        "issue_count": "7",
+        "total_debit_paise": "1000001",
+        "total_credit_paise": "999900",
+        "check_summary": {
+          "snapshot": "36991:36995:36991,36993",
+          "checkCounts": {
+            "global": 1,
+            "orphan": 1,
+            "balance": 3,
+            "transfer": 2,
+            "overdraft": 0
+          },
+          "transferCount": "10000",
+          "issueSemantics": "raw invariant violations; causal incidents cannot be inferred from a snapshot",
+          "affectedAccountCount": 3,
+          "affectedTransferCount": 2
+        }
+      }
+    },
+    "issues": {
+      "sql": "SELECT json_agg(x ORDER BY x.id) FROM (SELECT id::text,issue_type,account_id::text,transfer_id::text,expected_paise::text,actual_paise::text,detail FROM reconciliation_issues WHERE reconciliation_report_id=1) x",
+      "result": [
+        {
+          "id": "1",
+          "issue_type": "global_balance",
+          "account_id": null,
+          "transfer_id": null,
+          "expected_paise": "1000001",
+          "actual_paise": "999900",
+          "detail": {
+            "meaning": "expected debit total equals actual credit total"
+          }
+        },
+        {
+          "id": "2",
+          "issue_type": "transfer_balance",
+          "account_id": null,
+          "transfer_id": "2",
+          "expected_paise": "100",
+          "actual_paise": "0",
+          "detail": {
+            "entryCount": "1",
+            "snapshotAt": "2026-11-17T15:33:48.658Z"
+          }
+        },
+        {
+          "id": "3",
+          "issue_type": "transfer_balance",
+          "account_id": null,
+          "transfer_id": "1",
+          "expected_paise": "101",
+          "actual_paise": "100",
+          "detail": {
+            "entryCount": "2",
+            "snapshotAt": "2026-11-17T15:33:48.658Z"
+          }
+        },
+        {
+          "id": "4",
+          "issue_type": "stored_balance",
+          "account_id": "2",
+          "transfer_id": null,
+          "expected_paise": "999900",
+          "actual_paise": "1000000",
+          "detail": {
+            "kind": "user_wallet",
+            "normalSide": "credit",
+            "openingPaise": "0"
+          }
+        },
+        {
+          "id": "5",
+          "issue_type": "stored_balance",
+          "account_id": "1",
+          "transfer_id": null,
+          "expected_paise": "-1000001",
+          "actual_paise": "-1000000",
+          "detail": {
+            "kind": "system",
+            "normalSide": "credit",
+            "openingPaise": "0"
+          }
+        },
+        {
+          "id": "6",
+          "issue_type": "stored_balance",
+          "account_id": "3",
+          "transfer_id": null,
+          "expected_paise": "0",
+          "actual_paise": "7",
+          "detail": {
+            "kind": "user_wallet",
+            "normalSide": "credit",
+            "openingPaise": "0"
+          }
+        },
+        {
+          "id": "7",
+          "issue_type": "transfer_lifecycle",
+          "account_id": null,
+          "transfer_id": "2",
+          "expected_paise": null,
+          "actual_paise": null,
+          "detail": {
+            "status": "posted",
+            "violation": "posted_missing_required_entries",
+            "entryCount": "1"
+          }
+        }
+      ]
+    }
+  },
+  "postgresSettings": [
+    {
+      "name": "data_checksums",
+      "setting": "off",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "idle_in_transaction_session_timeout",
+      "setting": "0",
+      "unit": "ms",
+      "source": "default"
+    },
+    {
+      "name": "lock_timeout",
+      "setting": "0",
+      "unit": "ms",
+      "source": "default"
+    },
+    {
+      "name": "log_connections",
+      "setting": "off",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "log_destination",
+      "setting": "stderr",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "log_disconnections",
+      "setting": "off",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "logging_collector",
+      "setting": "off",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "log_line_prefix",
+      "setting": "%m [%p] ",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "max_connections",
+      "setting": "100",
+      "unit": null,
+      "source": "configuration file"
+    },
+    {
+      "name": "max_parallel_workers",
+      "setting": "8",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "max_parallel_workers_per_gather",
+      "setting": "2",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "max_worker_processes",
+      "setting": "8",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "reserved_connections",
+      "setting": "0",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "shared_buffers",
+      "setting": "16384",
+      "unit": "8kB",
+      "source": "configuration file"
+    },
+    {
+      "name": "statement_timeout",
+      "setting": "0",
+      "unit": "ms",
+      "source": "default"
+    },
+    {
+      "name": "superuser_reserved_connections",
+      "setting": "3",
+      "unit": null,
+      "source": "default"
+    },
+    {
+      "name": "work_mem",
+      "setting": "4096",
+      "unit": "kB",
+      "source": "default"
+    }
+  ],
+  "recoveryLogExcerpts": [
+    "2026-11-17T15:19:39.647210246Z 2026-11-17 15:19:39.646 UTC [1] LOG:  server process (PID 54550) exited with exit code 2",
+    "2026-11-17T15:19:39.854270930Z 2026-11-17 15:19:39.647 UTC [1] LOG:  terminating any other active server processes",
+    "2026-11-17T15:19:40.262331007Z 2026-11-17 15:19:40.261 UTC [1] LOG:  all server processes terminated; reinitializing",
+    "2026-11-17T15:20:17.645828841Z 2026-11-17 15:20:17.645 UTC [54555] LOG:  redo starts at 1/36B03D10",
+    "2026-11-17T15:20:32.088694798Z 2026-11-17 15:20:32.088 UTC [54555] LOG:  redo done at 1/55404378 system usage: CPU: user: 2.01 s, system: 0.70 s, elapsed: 14.45 s",
+    "2026-11-17T15:21:41.175027715Z 2026-11-17 15:21:41.174 UTC [54556] LOG:  checkpoint complete: wrote 14367 buffers (87.7%); 0 WAL file(s) added, 0 removed, 44 recycled; write=13.897 s, sync=53.723 s, total=68.058 s; sync files=15989, longest=10.267 s, average=0.004 s; distance=500737 kB, estimate=500737 kB; lsn=1/554043F0, redo lsn=1/554043F0",
+    "2026-11-17T15:21:41.202142414Z 2026-11-17 15:21:41.201 UTC [1] LOG:  database system is ready to accept connections"
+  ],
+  "docker": {
+    "oomKilled": false,
+    "memoryLimitBytes": 0,
+    "nanoCpus": 0,
+    "shmSizeBytes": 67108864,
+    "pidsLimit": null,
+    "restartPolicy": {
+      "Name": "no",
+      "MaximumRetryCount": 0
+    },
+    "logConfig": {
+      "Type": "json-file",
+      "Config": {}
+    }
+  },
+  "stampedes": {
+    "artifact": "docs/evidence/stampede.json",
+    "generatedAt": "2026-11-18T12:28:56.841Z",
+    "runs": 20,
+    "allRuns50Posted50InsufficientZeroUnexpected": true
+  },
+  "verification": {
+    "date": "2026-11-18",
+    "timezone": "Australia/Sydney",
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "tests": {
+      "passed": 184,
+      "files": 16,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 65.1
+    },
+    "composeValidation": "passed",
+    "remoteCI": "not run"
+  },
+  "repositorySafety": {
+    "candidateFiles": 138,
+    "candidateBytesAtScan": 1140195,
+    "largestFiles": [
+      {
+        "path": "package-lock.json",
+        "bytes": 150654
+      },
+      {
+        "path": "docs/evidence/reconciliation-benchmark.json",
+        "bytes": 59823
+      },
+      {
+        "path": "docs/reconciliation-performance.md",
+        "bytes": 56493
+      },
+      {
+        "path": "docs/openapi.yaml",
+        "bytes": 38036
+      },
+      {
+        "path": "docs/evidence/statement-offset.json",
+        "bytes": 37627
+      }
+    ],
+    "trackedOrStagedFiles": 0,
+    "commits": 0,
+    "remotes": 0,
+    "privateEnvironmentsIgnored": true,
+    "representativeIgnoreChecks": [
+      ".env",
+      ".env.cleanroom-37b5f50f",
+      ".env.future-private",
+      "node_modules/placeholder",
+      "dist/server.js",
+      "coverage/placeholder",
+      "release-test.log"
+    ],
+    "requiredDirectoriesFullyIncluded": true,
+    "forbiddenArtifactCandidates": [],
+    "secretFindings": [],
+    "auditDocumentationLinks": "passed",
+    "scope": "Current untracked candidate files; heuristic token patterns and private env exact-value comparison, values suppressed"
+  },
+  "postgresVersion": "17.12",
+  "mainDatabaseFinancialCounts": {
+    "users": 0,
+    "accounts": 0,
+    "transfers": 0,
+    "ledgerEntries": 0
+  },
+  "readiness": {
+    "status": "ok",
+    "database": "up"
+  }
+}

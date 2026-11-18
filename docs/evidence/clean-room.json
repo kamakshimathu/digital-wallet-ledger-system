@@ -1,0 +1,196 @@
+{
+  "project": "wallet-clean-37b5f50f",
+  "envFile": ".env.cleanroom-37b5f50f",
+  "ports": {
+    "api": "61846",
+    "postgres": "61847"
+  },
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/users",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/users/2/wallets",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/users/3/wallets",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/wallets/3/statement?limit=10&offset=0",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/wallets/3/balance",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/transfers/topup",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/transfers",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/transfers",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/transfers/2",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/transfers/withdraw",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/transfers/2/reverse",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/transfers",
+      "status": 202
+    },
+    {
+      "method": "GET",
+      "path": "/admin/risk/queue",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/admin/risk/5/decision",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/admin/reconciliation/run",
+      "status": 202
+    },
+    {
+      "method": "GET",
+      "path": "/admin/reconciliation/runs/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/admin/reconciliation/runs/1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/users/2/statement/ask",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/wallets/3/statement?limit=2&offset=1",
+      "status": 200
+    }
+  ],
+  "result": {
+    "endpoints": 14,
+    "exactReplay": true,
+    "administratorId": "1",
+    "aliceId": "2",
+    "bobId": "3",
+    "sourceWalletId": "3",
+    "destinationWalletId": "4",
+    "originalTransfer": {
+      "id": "2",
+      "status": "posted",
+      "sourceAccountId": "3",
+      "destinationAccountId": "4",
+      "amountPaise": "1000"
+    },
+    "reversal": {
+      "id": "4",
+      "status": "posted",
+      "kind": "reversal",
+      "reversalOfTransferId": "2",
+      "sourceAccountId": "4",
+      "destinationAccountId": "3",
+      "amountPaise": "1000"
+    },
+    "held": {
+      "id": "5",
+      "status": "held",
+      "sourceAccountId": "3",
+      "destinationAccountId": "4",
+      "amountPaise": "3000"
+    },
+    "reconciliation": {
+      "id": "1",
+      "issues": [],
+      "status": "completed",
+      "errorCode": null,
+      "jobLockId": "1",
+      "startedAt": "2026-11-17T15:08:20.099343+00:00",
+      "entryCount": "8",
+      "issueCount": "0",
+      "reportDate": "2026-11-17",
+      "snapshotAt": "2026-11-17T15:08:20.176+00:00",
+      "completedAt": "2026-11-17T15:08:20.184984+00:00",
+      "accountCount": "4",
+      "checkSummary": {
+        "snapshot": "833:833:",
+        "checkCounts": {
+          "global": 0,
+          "orphan": 0,
+          "balance": 0,
+          "transfer": 0,
+          "overdraft": 0
+        },
+        "transferCount": "5",
+        "issueSemantics": "raw invariant violations; causal incidents cannot be inferred from a snapshot",
+        "affectedAccountCount": 0,
+        "affectedTransferCount": 0
+      },
+      "totalDebitPaise": "1002100",
+      "totalCreditPaise": "1002100"
+    },
+    "answer": {
+      "query": "total_sent",
+      "from": "2026-11-17",
+      "to": "2026-11-17",
+      "timezone": "UTC",
+      "amountPaise": "1000",
+      "count": "1",
+      "transferIds": [
+        "2"
+      ],
+      "provider": "deterministic-mock"
+    }
+  },
+  "services": "NAME                                IMAGE                                COMMAND                  SERVICE     CREATED          STATUS                     PORTS\nwallet-clean-37b5f50f-api-1         digital-wallet-ledger-system:local   \"docker-entrypoint.s…\"   api         15 seconds ago   Up 7 seconds (healthy)     127.0.0.1:61846->3000/tcp\nwallet-clean-37b5f50f-migrate-1     digital-wallet-ledger-system:local   \"docker-entrypoint.s…\"   migrate     15 seconds ago   Exited (0) 8 seconds ago   \nwallet-clean-37b5f50f-postgres-1    postgres:17-bookworm                 \"docker-entrypoint.s…\"   postgres    16 seconds ago   Up 14 seconds (healthy)    127.0.0.1:61847->5432/tcp\nwallet-clean-37b5f50f-provision-1   digital-wallet-ledger-system:local   \"docker-entrypoint.s…\"   provision   15 seconds ago   Exited (0) 7 seconds ago   \nwallet-clean-37b5f50f-worker-1      digital-wallet-ledger-system:local   \"docker-entrypoint.s…\"   worker      15 seconds ago   Up 7 seconds               3000/tcp\n",
+  "workerLogs": "worker-1  | Worker connected; reconciliation nightly 0:05 UTC; scheduled=true; manual queue poll=100ms\nworker-1  | Reconciliation completed\n"
+}

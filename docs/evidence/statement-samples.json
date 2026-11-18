@@ -1,0 +1,196 @@
+{
+  "databaseName": "wallet_m4_test_8404b2a87b834c9c873506877df61b4c",
+  "callerId": "2",
+  "results": [
+    {
+      "question": "How much did I send to Alice between 2026-02-01 and 2026-02-03?",
+      "amount": "25000",
+      "ids": [
+        "3",
+        "5"
+      ],
+      "actual": {
+        "query": "total_sent",
+        "from": "2026-02-01",
+        "to": "2026-02-03",
+        "timezone": "UTC",
+        "amountPaise": "25000",
+        "count": "2",
+        "transferIds": [
+          "3",
+          "5"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Total sent to Bob from 2026-02-01 to 2026-02-03",
+      "amount": "25000",
+      "ids": [
+        "4"
+      ],
+      "actual": {
+        "query": "total_sent",
+        "from": "2026-02-01",
+        "to": "2026-02-03",
+        "timezone": "UTC",
+        "amountPaise": "25000",
+        "count": "1",
+        "transferIds": [
+          "4"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "How much did I send to Alice between 2026-02-01 and 2026-02-01?",
+      "amount": "10000",
+      "ids": [
+        "3"
+      ],
+      "actual": {
+        "query": "total_sent",
+        "from": "2026-02-01",
+        "to": "2026-02-01",
+        "timezone": "UTC",
+        "amountPaise": "10000",
+        "count": "1",
+        "transferIds": [
+          "3"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "How much did I receive between 2026-02-01 and 2026-02-04?",
+      "amount": "8000",
+      "ids": [
+        "6"
+      ],
+      "actual": {
+        "query": "total_received",
+        "from": "2026-02-01",
+        "to": "2026-02-04",
+        "timezone": "UTC",
+        "amountPaise": "8000",
+        "count": "1",
+        "transferIds": [
+          "6"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Total received from 2026-02-01 to 2026-02-03",
+      "amount": "0",
+      "ids": [],
+      "actual": {
+        "query": "total_received",
+        "from": "2026-02-01",
+        "to": "2026-02-03",
+        "timezone": "UTC",
+        "amountPaise": "0",
+        "count": "0",
+        "transferIds": [],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Largest transfer between 2026-02-01 and 2026-02-04",
+      "amount": "25000",
+      "ids": [
+        "4"
+      ],
+      "actual": {
+        "query": "largest",
+        "from": "2026-02-01",
+        "to": "2026-02-04",
+        "timezone": "UTC",
+        "amountPaise": "25000",
+        "count": "1",
+        "transferIds": [
+          "4"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Biggest transfer from 2026-02-03 to 2026-02-04",
+      "amount": "15000",
+      "ids": [
+        "5"
+      ],
+      "actual": {
+        "query": "largest",
+        "from": "2026-02-03",
+        "to": "2026-02-04",
+        "timezone": "UTC",
+        "amountPaise": "15000",
+        "count": "1",
+        "transferIds": [
+          "5"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "How many transfers between 2026-02-01 and 2026-02-04?",
+      "amount": null,
+      "ids": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "actual": {
+        "query": "count",
+        "from": "2026-02-01",
+        "to": "2026-02-04",
+        "timezone": "UTC",
+        "amountPaise": null,
+        "count": "4",
+        "transferIds": [
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Number of transfers from 2026-02-03 to 2026-02-03",
+      "amount": null,
+      "ids": [
+        "5"
+      ],
+      "actual": {
+        "query": "count",
+        "from": "2026-02-03",
+        "to": "2026-02-03",
+        "timezone": "UTC",
+        "amountPaise": null,
+        "count": "1",
+        "transferIds": [
+          "5"
+        ],
+        "provider": "deterministic-mock"
+      }
+    },
+    {
+      "question": "Largest transfer between 2026-02-05 and 2026-02-05",
+      "amount": null,
+      "ids": [],
+      "actual": {
+        "query": "largest",
+        "from": "2026-02-05",
+        "to": "2026-02-05",
+        "timezone": "UTC",
+        "amountPaise": null,
+        "count": "0",
+        "transferIds": [],
+        "provider": "deterministic-mock"
+      }
+    }
+  ]
+}

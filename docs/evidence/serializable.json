@@ -1,0 +1,1045 @@
+{
+  "observedAt": "2026-11-18T12:29:29.883Z",
+  "result": {
+    "control": {
+      "isolation": "REPEATABLE READ",
+      "pidA": 1798,
+      "pidB": 1797,
+      "accountIds": [
+        "27323",
+        "27324"
+      ],
+      "readA": "20000",
+      "readB": "20000",
+      "finalReservePaise": "0",
+      "preventedError": null,
+      "transactionA": "committed",
+      "transactionB": "committed",
+      "trace": [
+        {
+          "submitted": 1,
+          "session": "A",
+          "sql": "SELECT pg_backend_pid() AS pid",
+          "parameters": [],
+          "rows": [
+            {
+              "pid": 1798
+            }
+          ],
+          "completed": 2
+        },
+        {
+          "submitted": 3,
+          "session": "B",
+          "sql": "SELECT pg_backend_pid() AS pid",
+          "parameters": [],
+          "rows": [
+            {
+              "pid": 1797
+            }
+          ],
+          "completed": 4
+        },
+        {
+          "submitted": 5,
+          "session": "A",
+          "sql": "BEGIN ISOLATION LEVEL REPEATABLE READ",
+          "parameters": [],
+          "rows": [],
+          "completed": 6
+        },
+        {
+          "submitted": 7,
+          "session": "B",
+          "sql": "BEGIN ISOLATION LEVEL REPEATABLE READ",
+          "parameters": [],
+          "rows": [],
+          "completed": 8
+        },
+        {
+          "submitted": 9,
+          "session": "A",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27323",
+              "27324"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "20000"
+            }
+          ],
+          "completed": 10
+        },
+        {
+          "submitted": 11,
+          "session": "B",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27323",
+              "27324"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "20000"
+            }
+          ],
+          "completed": 12
+        },
+        {
+          "submitted": 13,
+          "session": "A",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27323"
+          ],
+          "rows": [
+            {
+              "id": "27323"
+            }
+          ],
+          "completed": 14
+        },
+        {
+          "submitted": 15,
+          "session": "A",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27325"
+          ],
+          "rows": [
+            {
+              "id": "27325"
+            }
+          ],
+          "completed": 16
+        },
+        {
+          "submitted": 17,
+          "session": "A",
+          "sql": "SELECT id, role, status FROM public.users WHERE id = $1",
+          "parameters": [
+            "3545"
+          ],
+          "rows": [
+            {
+              "id": "3545",
+              "role": "user",
+              "status": "active"
+            }
+          ],
+          "completed": 18
+        },
+        {
+          "submitted": 19,
+          "session": "A",
+          "sql": "INSERT INTO public.idempotency_keys(user_id, key, request_hash, path)\n     VALUES ($1, $2, $3, '/internal/transfers') RETURNING id",
+          "parameters": [
+            "3545",
+            "e09f9ba4-1bf8-4fde-ac0d-f243eee2ea80",
+            "3539627fe0e8447d0bdb59edc5c4e3c090f98263aee47560411f30de41e2143f"
+          ],
+          "rows": [
+            {
+              "id": "15560"
+            }
+          ],
+          "completed": 20
+        },
+        {
+          "submitted": 21,
+          "session": "A",
+          "sql": "INSERT INTO public.transfers(requested_by_user_id, idempotency_key_id, source_account_id,\n      destination_account_id, amount_paise, description, actor_user_id, actor_kind)\n     VALUES ($1, $2, $3, $4, $5, $6, $1, $7) RETURNING id",
+          "parameters": [
+            "3545",
+            "15560",
+            "27323",
+            "27325",
+            "10000",
+            null,
+            "user"
+          ],
+          "rows": [
+            {
+              "id": "15284"
+            }
+          ],
+          "completed": 22
+        },
+        {
+          "submitted": 23,
+          "session": "A",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15284",
+            "27323",
+            "debit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 24
+        },
+        {
+          "submitted": 25,
+          "session": "A",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15284",
+            "27325",
+            "credit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 26
+        },
+        {
+          "submitted": 27,
+          "session": "A",
+          "sql": "UPDATE public.transfers SET status = 'posted', action = 'post' WHERE id = $1",
+          "parameters": [
+            "15284"
+          ],
+          "rows": [],
+          "completed": 28
+        },
+        {
+          "submitted": 29,
+          "session": "A",
+          "sql": "UPDATE public.idempotency_keys SET status = 'completed', response_status_code = 201,\n      response_body = $2, response_content_type = 'application/json' WHERE id = $1",
+          "parameters": [
+            "15560",
+            {
+              "type": "Buffer",
+              "data": [
+                123,
+                34,
+                105,
+                100,
+                34,
+                58,
+                34,
+                49,
+                53,
+                50,
+                56,
+                52,
+                34,
+                44,
+                34,
+                115,
+                116,
+                97,
+                116,
+                117,
+                115,
+                34,
+                58,
+                34,
+                112,
+                111,
+                115,
+                116,
+                101,
+                100,
+                34,
+                44,
+                34,
+                115,
+                111,
+                117,
+                114,
+                99,
+                101,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                50,
+                51,
+                34,
+                44,
+                34,
+                100,
+                101,
+                115,
+                116,
+                105,
+                110,
+                97,
+                116,
+                105,
+                111,
+                110,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                50,
+                53,
+                34,
+                44,
+                34,
+                97,
+                109,
+                111,
+                117,
+                110,
+                116,
+                80,
+                97,
+                105,
+                115,
+                101,
+                34,
+                58,
+                34,
+                49,
+                48,
+                48,
+                48,
+                48,
+                34,
+                125
+              ]
+            }
+          ],
+          "rows": [],
+          "completed": 30
+        },
+        {
+          "submitted": 31,
+          "session": "A",
+          "sql": "COMMIT",
+          "parameters": [],
+          "rows": [],
+          "completed": 32
+        },
+        {
+          "submitted": 33,
+          "session": "B",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27324"
+          ],
+          "rows": [
+            {
+              "id": "27324"
+            }
+          ],
+          "completed": 34
+        },
+        {
+          "submitted": 35,
+          "session": "B",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27326"
+          ],
+          "rows": [
+            {
+              "id": "27326"
+            }
+          ],
+          "completed": 36
+        },
+        {
+          "submitted": 37,
+          "session": "B",
+          "sql": "SELECT id, role, status FROM public.users WHERE id = $1",
+          "parameters": [
+            "3546"
+          ],
+          "rows": [
+            {
+              "id": "3546",
+              "role": "user",
+              "status": "active"
+            }
+          ],
+          "completed": 38
+        },
+        {
+          "submitted": 39,
+          "session": "B",
+          "sql": "INSERT INTO public.idempotency_keys(user_id, key, request_hash, path)\n     VALUES ($1, $2, $3, '/internal/transfers') RETURNING id",
+          "parameters": [
+            "3546",
+            "ff9b621c-4776-43d9-8d65-82b07134c9e9",
+            "2ca5f31d39e97fdd12f4f528930ebf4136be469e743957cc26f6a9bbabba8be8"
+          ],
+          "rows": [
+            {
+              "id": "15561"
+            }
+          ],
+          "completed": 40
+        },
+        {
+          "submitted": 41,
+          "session": "B",
+          "sql": "INSERT INTO public.transfers(requested_by_user_id, idempotency_key_id, source_account_id,\n      destination_account_id, amount_paise, description, actor_user_id, actor_kind)\n     VALUES ($1, $2, $3, $4, $5, $6, $1, $7) RETURNING id",
+          "parameters": [
+            "3546",
+            "15561",
+            "27324",
+            "27326",
+            "10000",
+            null,
+            "user"
+          ],
+          "rows": [
+            {
+              "id": "15285"
+            }
+          ],
+          "completed": 42
+        },
+        {
+          "submitted": 43,
+          "session": "B",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15285",
+            "27324",
+            "debit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 44
+        },
+        {
+          "submitted": 45,
+          "session": "B",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15285",
+            "27326",
+            "credit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 46
+        },
+        {
+          "submitted": 47,
+          "session": "B",
+          "sql": "UPDATE public.transfers SET status = 'posted', action = 'post' WHERE id = $1",
+          "parameters": [
+            "15285"
+          ],
+          "rows": [],
+          "completed": 48
+        },
+        {
+          "submitted": 49,
+          "session": "B",
+          "sql": "UPDATE public.idempotency_keys SET status = 'completed', response_status_code = 201,\n      response_body = $2, response_content_type = 'application/json' WHERE id = $1",
+          "parameters": [
+            "15561",
+            {
+              "type": "Buffer",
+              "data": [
+                123,
+                34,
+                105,
+                100,
+                34,
+                58,
+                34,
+                49,
+                53,
+                50,
+                56,
+                53,
+                34,
+                44,
+                34,
+                115,
+                116,
+                97,
+                116,
+                117,
+                115,
+                34,
+                58,
+                34,
+                112,
+                111,
+                115,
+                116,
+                101,
+                100,
+                34,
+                44,
+                34,
+                115,
+                111,
+                117,
+                114,
+                99,
+                101,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                50,
+                52,
+                34,
+                44,
+                34,
+                100,
+                101,
+                115,
+                116,
+                105,
+                110,
+                97,
+                116,
+                105,
+                111,
+                110,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                50,
+                54,
+                34,
+                44,
+                34,
+                97,
+                109,
+                111,
+                117,
+                110,
+                116,
+                80,
+                97,
+                105,
+                115,
+                101,
+                34,
+                58,
+                34,
+                49,
+                48,
+                48,
+                48,
+                48,
+                34,
+                125
+              ]
+            }
+          ],
+          "rows": [],
+          "completed": 50
+        },
+        {
+          "submitted": 51,
+          "session": "B",
+          "sql": "COMMIT",
+          "parameters": [],
+          "rows": [],
+          "completed": 52
+        },
+        {
+          "submitted": 53,
+          "session": "A",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27323",
+              "27324"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "0"
+            }
+          ],
+          "completed": 54
+        }
+      ]
+    },
+    "serializable": {
+      "isolation": "SERIALIZABLE",
+      "pidA": 1797,
+      "pidB": 1798,
+      "accountIds": [
+        "27328",
+        "27329"
+      ],
+      "readA": "20000",
+      "readB": "20000",
+      "finalReservePaise": "10000",
+      "preventedError": {
+        "code": "40001",
+        "message": "could not serialize access due to read/write dependencies among transactions",
+        "detail": "Reason code: Canceled on identification as a pivot, during write.",
+        "hint": "The transaction might succeed if retried."
+      },
+      "transactionA": "committed",
+      "transactionB": "rolled_back",
+      "trace": [
+        {
+          "submitted": 1,
+          "session": "A",
+          "sql": "SELECT pg_backend_pid() AS pid",
+          "parameters": [],
+          "rows": [
+            {
+              "pid": 1797
+            }
+          ],
+          "completed": 2
+        },
+        {
+          "submitted": 3,
+          "session": "B",
+          "sql": "SELECT pg_backend_pid() AS pid",
+          "parameters": [],
+          "rows": [
+            {
+              "pid": 1798
+            }
+          ],
+          "completed": 4
+        },
+        {
+          "submitted": 5,
+          "session": "A",
+          "sql": "BEGIN ISOLATION LEVEL SERIALIZABLE",
+          "parameters": [],
+          "rows": [],
+          "completed": 6
+        },
+        {
+          "submitted": 7,
+          "session": "B",
+          "sql": "BEGIN ISOLATION LEVEL SERIALIZABLE",
+          "parameters": [],
+          "rows": [],
+          "completed": 8
+        },
+        {
+          "submitted": 9,
+          "session": "A",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27328",
+              "27329"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "20000"
+            }
+          ],
+          "completed": 10
+        },
+        {
+          "submitted": 11,
+          "session": "B",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27328",
+              "27329"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "20000"
+            }
+          ],
+          "completed": 12
+        },
+        {
+          "submitted": 13,
+          "session": "A",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27328"
+          ],
+          "rows": [
+            {
+              "id": "27328"
+            }
+          ],
+          "completed": 14
+        },
+        {
+          "submitted": 15,
+          "session": "A",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27330"
+          ],
+          "rows": [
+            {
+              "id": "27330"
+            }
+          ],
+          "completed": 16
+        },
+        {
+          "submitted": 17,
+          "session": "A",
+          "sql": "SELECT id, role, status FROM public.users WHERE id = $1",
+          "parameters": [
+            "3548"
+          ],
+          "rows": [
+            {
+              "id": "3548",
+              "role": "user",
+              "status": "active"
+            }
+          ],
+          "completed": 18
+        },
+        {
+          "submitted": 19,
+          "session": "A",
+          "sql": "INSERT INTO public.idempotency_keys(user_id, key, request_hash, path)\n     VALUES ($1, $2, $3, '/internal/transfers') RETURNING id",
+          "parameters": [
+            "3548",
+            "8dc6ee56-6409-485b-8da8-39e20cea8ab6",
+            "b148b282b76aead308db7764029e31cda62a71ceda0a73d8d30559746b39da63"
+          ],
+          "rows": [
+            {
+              "id": "15564"
+            }
+          ],
+          "completed": 20
+        },
+        {
+          "submitted": 21,
+          "session": "A",
+          "sql": "INSERT INTO public.transfers(requested_by_user_id, idempotency_key_id, source_account_id,\n      destination_account_id, amount_paise, description, actor_user_id, actor_kind)\n     VALUES ($1, $2, $3, $4, $5, $6, $1, $7) RETURNING id",
+          "parameters": [
+            "3548",
+            "15564",
+            "27328",
+            "27330",
+            "10000",
+            null,
+            "user"
+          ],
+          "rows": [
+            {
+              "id": "15288"
+            }
+          ],
+          "completed": 22
+        },
+        {
+          "submitted": 23,
+          "session": "A",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15288",
+            "27328",
+            "debit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 24
+        },
+        {
+          "submitted": 25,
+          "session": "A",
+          "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+          "parameters": [
+            "15288",
+            "27330",
+            "credit",
+            "10000"
+          ],
+          "rows": [],
+          "completed": 26
+        },
+        {
+          "submitted": 27,
+          "session": "A",
+          "sql": "UPDATE public.transfers SET status = 'posted', action = 'post' WHERE id = $1",
+          "parameters": [
+            "15288"
+          ],
+          "rows": [],
+          "completed": 28
+        },
+        {
+          "submitted": 29,
+          "session": "A",
+          "sql": "UPDATE public.idempotency_keys SET status = 'completed', response_status_code = 201,\n      response_body = $2, response_content_type = 'application/json' WHERE id = $1",
+          "parameters": [
+            "15564",
+            {
+              "type": "Buffer",
+              "data": [
+                123,
+                34,
+                105,
+                100,
+                34,
+                58,
+                34,
+                49,
+                53,
+                50,
+                56,
+                56,
+                34,
+                44,
+                34,
+                115,
+                116,
+                97,
+                116,
+                117,
+                115,
+                34,
+                58,
+                34,
+                112,
+                111,
+                115,
+                116,
+                101,
+                100,
+                34,
+                44,
+                34,
+                115,
+                111,
+                117,
+                114,
+                99,
+                101,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                50,
+                56,
+                34,
+                44,
+                34,
+                100,
+                101,
+                115,
+                116,
+                105,
+                110,
+                97,
+                116,
+                105,
+                111,
+                110,
+                65,
+                99,
+                99,
+                111,
+                117,
+                110,
+                116,
+                73,
+                100,
+                34,
+                58,
+                34,
+                50,
+                55,
+                51,
+                51,
+                48,
+                34,
+                44,
+                34,
+                97,
+                109,
+                111,
+                117,
+                110,
+                116,
+                80,
+                97,
+                105,
+                115,
+                101,
+                34,
+                58,
+                34,
+                49,
+                48,
+                48,
+                48,
+                48,
+                34,
+                125
+              ]
+            }
+          ],
+          "rows": [],
+          "completed": 30
+        },
+        {
+          "submitted": 31,
+          "session": "A",
+          "sql": "COMMIT",
+          "parameters": [],
+          "rows": [],
+          "completed": 32
+        },
+        {
+          "submitted": 33,
+          "session": "B",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27329"
+          ],
+          "rows": [
+            {
+              "id": "27329"
+            }
+          ],
+          "completed": 34
+        },
+        {
+          "submitted": 35,
+          "session": "B",
+          "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+          "parameters": [
+            "27331"
+          ],
+          "rows": [
+            {
+              "id": "27331"
+            }
+          ],
+          "completed": 36
+        },
+        {
+          "submitted": 37,
+          "session": "B",
+          "sql": "SELECT id, role, status FROM public.users WHERE id = $1",
+          "parameters": [
+            "3549"
+          ],
+          "rows": [
+            {
+              "id": "3549",
+              "role": "user",
+              "status": "active"
+            }
+          ],
+          "completed": 38
+        },
+        {
+          "submitted": 39,
+          "session": "B",
+          "sql": "INSERT INTO public.idempotency_keys(user_id, key, request_hash, path)\n     VALUES ($1, $2, $3, '/internal/transfers') RETURNING id",
+          "parameters": [
+            "3549",
+            "06014272-69af-4eb7-b486-24f27df162dd",
+            "afb88bd5450ce95a53989ce223f051309da36359d066a6ac4485ee9a5c9f6bdf"
+          ],
+          "error": {
+            "code": "40001",
+            "message": "could not serialize access due to read/write dependencies among transactions",
+            "detail": "Reason code: Canceled on identification as a pivot, during write.",
+            "hint": "The transaction might succeed if retried."
+          },
+          "completed": 40
+        },
+        {
+          "submitted": 41,
+          "session": "B",
+          "sql": "ROLLBACK",
+          "parameters": [],
+          "rows": [],
+          "completed": 42
+        },
+        {
+          "submitted": 43,
+          "session": "A",
+          "sql": "SELECT sum(balance_paise)::text AS reserve_paise FROM public.accounts WHERE id=ANY($1::bigint[])",
+          "parameters": [
+            [
+              "27328",
+              "27329"
+            ]
+          ],
+          "rows": [
+            {
+              "reserve_paise": "10000"
+            }
+          ],
+          "completed": 44
+        }
+      ]
+    }
+  }
+}

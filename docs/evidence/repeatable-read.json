@@ -1,0 +1,395 @@
+{
+  "observedAt": "2026-11-18T12:29:29.581Z",
+  "result": {
+    "isolation": "REPEATABLE READ",
+    "join": false,
+    "pidA": 1798,
+    "pidB": 1797,
+    "sourceAccountId": "27317",
+    "firstReadPaise": "50000",
+    "secondReadPaise": "50000",
+    "afterCommitPaise": "40000",
+    "trace": [
+      {
+        "submitted": 1,
+        "session": "A",
+        "sql": "SELECT pg_backend_pid() AS pid",
+        "parameters": [],
+        "rows": [
+          {
+            "pid": 1798
+          }
+        ],
+        "completed": 2
+      },
+      {
+        "submitted": 3,
+        "session": "B",
+        "sql": "SELECT pg_backend_pid() AS pid",
+        "parameters": [],
+        "rows": [
+          {
+            "pid": 1797
+          }
+        ],
+        "completed": 4
+      },
+      {
+        "submitted": 5,
+        "session": "A",
+        "sql": "BEGIN ISOLATION LEVEL REPEATABLE READ",
+        "parameters": [],
+        "rows": [],
+        "completed": 6
+      },
+      {
+        "submitted": 7,
+        "session": "A",
+        "sql": "SELECT balance_paise FROM public.accounts WHERE id=$1",
+        "parameters": [
+          "27317"
+        ],
+        "rows": [
+          {
+            "balance_paise": "50000"
+          }
+        ],
+        "completed": 8
+      },
+      {
+        "submitted": 9,
+        "session": "B",
+        "sql": "BEGIN ISOLATION LEVEL READ COMMITTED",
+        "parameters": [],
+        "rows": [],
+        "completed": 10
+      },
+      {
+        "submitted": 11,
+        "session": "B",
+        "sql": "SET LOCAL lock_timeout = '10s'",
+        "parameters": [],
+        "rows": [],
+        "completed": 12
+      },
+      {
+        "submitted": 13,
+        "session": "B",
+        "sql": "SELECT id, role, status FROM public.users WHERE id = $1",
+        "parameters": [
+          "3539"
+        ],
+        "rows": [
+          {
+            "id": "3539",
+            "role": "user",
+            "status": "active"
+          }
+        ],
+        "completed": 14
+      },
+      {
+        "submitted": 15,
+        "session": "B",
+        "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+        "parameters": [
+          "27317"
+        ],
+        "rows": [
+          {
+            "id": "27317"
+          }
+        ],
+        "completed": 16
+      },
+      {
+        "submitted": 17,
+        "session": "B",
+        "sql": "SELECT id FROM public.accounts WHERE id = $1 FOR UPDATE",
+        "parameters": [
+          "27318"
+        ],
+        "rows": [
+          {
+            "id": "27318"
+          }
+        ],
+        "completed": 18
+      },
+      {
+        "submitted": 19,
+        "session": "B",
+        "sql": "SELECT id, owner_user_id, kind, normal_side, balance_paise, status, currency\n     FROM public.accounts WHERE id = ANY($1::bigint[]) ORDER BY id",
+        "parameters": [
+          [
+            "27317",
+            "27318"
+          ]
+        ],
+        "rows": [
+          {
+            "id": "27317",
+            "owner_user_id": "3539",
+            "kind": "user_wallet",
+            "normal_side": "credit",
+            "balance_paise": "50000",
+            "status": "active",
+            "currency": "INR"
+          },
+          {
+            "id": "27318",
+            "owner_user_id": "3540",
+            "kind": "user_wallet",
+            "normal_side": "credit",
+            "balance_paise": "0",
+            "status": "active",
+            "currency": "INR"
+          }
+        ],
+        "completed": 20
+      },
+      {
+        "submitted": 21,
+        "session": "B",
+        "sql": "INSERT INTO public.idempotency_keys(user_id, key, request_hash, path)\n     VALUES ($1, $2, $3, '/internal/transfers') RETURNING id",
+        "parameters": [
+          "3539",
+          "c562d1f6-a0cb-4dcd-b7f4-ad763a6c06eb",
+          "fb941efa65d55046bbec2267ed52e795b2f932db96ca7bb4af41fa850091b308"
+        ],
+        "rows": [
+          {
+            "id": "15555"
+          }
+        ],
+        "completed": 22
+      },
+      {
+        "submitted": 23,
+        "session": "B",
+        "sql": "INSERT INTO public.transfers(requested_by_user_id, idempotency_key_id, source_account_id,\n      destination_account_id, amount_paise, description, actor_user_id, actor_kind)\n     VALUES ($1, $2, $3, $4, $5, $6, $1, $7) RETURNING id",
+        "parameters": [
+          "3539",
+          "15555",
+          "27317",
+          "27318",
+          "10000",
+          null,
+          "user"
+        ],
+        "rows": [
+          {
+            "id": "15279"
+          }
+        ],
+        "completed": 24
+      },
+      {
+        "submitted": 25,
+        "session": "B",
+        "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+        "parameters": [
+          "15279",
+          "27317",
+          "debit",
+          "10000"
+        ],
+        "rows": [],
+        "completed": 26
+      },
+      {
+        "submitted": 27,
+        "session": "B",
+        "sql": "INSERT INTO public.ledger_entries(transfer_id, account_id, direction, amount_paise) VALUES ($1, $2, $3, $4)",
+        "parameters": [
+          "15279",
+          "27318",
+          "credit",
+          "10000"
+        ],
+        "rows": [],
+        "completed": 28
+      },
+      {
+        "submitted": 29,
+        "session": "B",
+        "sql": "UPDATE public.transfers SET status = 'posted', action = 'post' WHERE id = $1",
+        "parameters": [
+          "15279"
+        ],
+        "rows": [],
+        "completed": 30
+      },
+      {
+        "submitted": 31,
+        "session": "B",
+        "sql": "UPDATE public.idempotency_keys SET status = 'completed', response_status_code = 201,\n      response_body = $2, response_content_type = 'application/json' WHERE id = $1",
+        "parameters": [
+          "15555",
+          {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              105,
+              100,
+              34,
+              58,
+              34,
+              49,
+              53,
+              50,
+              55,
+              57,
+              34,
+              44,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              34,
+              112,
+              111,
+              115,
+              116,
+              101,
+              100,
+              34,
+              44,
+              34,
+              115,
+              111,
+              117,
+              114,
+              99,
+              101,
+              65,
+              99,
+              99,
+              111,
+              117,
+              110,
+              116,
+              73,
+              100,
+              34,
+              58,
+              34,
+              50,
+              55,
+              51,
+              49,
+              55,
+              34,
+              44,
+              34,
+              100,
+              101,
+              115,
+              116,
+              105,
+              110,
+              97,
+              116,
+              105,
+              111,
+              110,
+              65,
+              99,
+              99,
+              111,
+              117,
+              110,
+              116,
+              73,
+              100,
+              34,
+              58,
+              34,
+              50,
+              55,
+              51,
+              49,
+              56,
+              34,
+              44,
+              34,
+              97,
+              109,
+              111,
+              117,
+              110,
+              116,
+              80,
+              97,
+              105,
+              115,
+              101,
+              34,
+              58,
+              34,
+              49,
+              48,
+              48,
+              48,
+              48,
+              34,
+              125
+            ]
+          }
+        ],
+        "rows": [],
+        "completed": 32
+      },
+      {
+        "submitted": 33,
+        "session": "B",
+        "sql": "COMMIT",
+        "parameters": [],
+        "rows": [],
+        "completed": 34
+      },
+      {
+        "submitted": 35,
+        "session": "A",
+        "sql": "SELECT balance_paise FROM public.accounts WHERE id=$1",
+        "parameters": [
+          "27317"
+        ],
+        "rows": [
+          {
+            "balance_paise": "50000"
+          }
+        ],
+        "completed": 36
+      },
+      {
+        "submitted": 37,
+        "session": "A",
+        "sql": "COMMIT",
+        "parameters": [],
+        "rows": [],
+        "completed": 38
+      },
+      {
+        "submitted": 39,
+        "session": "A",
+        "sql": "SELECT balance_paise FROM public.accounts WHERE id=$1",
+        "parameters": [
+          "27317"
+        ],
+        "rows": [
+          {
+            "balance_paise": "40000"
+          }
+        ],
+        "completed": 40
+      }
+    ]
+  }
+}

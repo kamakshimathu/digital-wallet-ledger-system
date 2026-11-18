@@ -1,0 +1,108 @@
+{
+  "project": "wallet-clean-37b5f50f",
+  "posted": {
+    "id": "6",
+    "status": "posted",
+    "sourceAccountId": "3",
+    "destinationAccountId": "4",
+    "amountPaise": "100"
+  },
+  "ledger": [
+    {
+      "id": "9",
+      "accountId": "3",
+      "direction": "debit",
+      "amountPaise": "100"
+    },
+    {
+      "id": "10",
+      "accountId": "4",
+      "direction": "credit",
+      "amountPaise": "100"
+    }
+  ],
+  "exactRetry": true,
+  "held": {
+    "id": "7",
+    "status": "held",
+    "sourceAccountId": "3",
+    "destinationAccountId": "4",
+    "amountPaise": "2001"
+  },
+  "balanceBeforeHold": "999800",
+  "balanceAfterHold": "999800",
+  "review": {
+    "id": "7",
+    "flags": [
+      {
+        "id": "2",
+        "rule": "amount_spike",
+        "label": null,
+        "action": "hold",
+        "version": 1,
+        "evidence": {
+          "ruleCode": "amount_spike",
+          "multiplier": 5,
+          "totalPaise": "1200",
+          "amountPaise": "2001",
+          "evaluatedAt": "2026-11-17T15:13:53.892Z",
+          "ruleVersion": 1,
+          "sampleCount": "3",
+          "windowSecond": 2592000
+        },
+        "explanation": null,
+        "explanationStatus": "pending"
+      }
+    ],
+    "createdAt": "2026-11-17T15:13:53.896031+00:00",
+    "amountPaise": "2001",
+    "description": null,
+    "sourceAccountId": "3",
+    "sourceBalancePaise": "999800",
+    "destinationAccountId": "4"
+  },
+  "reconciliation": {
+    "id": "2",
+    "issues": [],
+    "status": "completed",
+    "errorCode": null,
+    "jobLockId": "1",
+    "startedAt": "2026-11-17T15:13:54.034354+00:00",
+    "entryCount": "10",
+    "issueCount": "0",
+    "reportDate": "2026-11-17",
+    "snapshotAt": "2026-11-17T15:13:54.229+00:00",
+    "completedAt": "2026-11-17T15:13:54.233937+00:00",
+    "accountCount": "4",
+    "checkSummary": {
+      "snapshot": "4186:4186:",
+      "checkCounts": {
+        "global": 0,
+        "orphan": 0,
+        "balance": 0,
+        "transfer": 0,
+        "overdraft": 0
+      },
+      "transferCount": "7",
+      "issueSemantics": "raw invariant violations; causal incidents cannot be inferred from a snapshot",
+      "affectedAccountCount": 0,
+      "affectedTransferCount": 0
+    },
+    "totalDebitPaise": "1002200",
+    "totalCreditPaise": "1002200"
+  },
+  "question": "How much did I send to Bob between 2026-11-17 and 2026-11-17?",
+  "answer": {
+    "query": "total_sent",
+    "from": "2026-11-17",
+    "to": "2026-11-17",
+    "timezone": "UTC",
+    "amountPaise": "1100",
+    "count": "2",
+    "transferIds": [
+      "2",
+      "6"
+    ],
+    "provider": "deterministic-mock"
+  }
+}

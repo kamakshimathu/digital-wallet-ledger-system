@@ -1,0 +1,25 @@
+{
+  "databaseName": "wallet_m4_test_dbca54441c82412f850c0f42c5c1dec6",
+  "admissionStatus": 202,
+  "reportId": "1",
+  "persistedResult": {
+    "status": "completed",
+    "issue_count": "0"
+  },
+  "explanation": {
+    "explanation_status": "completed",
+    "explanation_label": "review",
+    "explanation_attempt_count": 1
+  },
+  "heldTransfer": {
+    "status": "held",
+    "entry_count": "0",
+    "balance_paise": "900"
+  },
+  "shutdownExitCode": 0,
+  "logs": [
+    "Worker connected; reconciliation nightly 0:05 UTC; scheduled=true; manual queue poll=100ms\n",
+    "Reconciliation completed\n",
+    "Risk explanations: 1; provider=deterministic-mock\n"
+  ]
+}
